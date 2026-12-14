@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr" data-sd-app="protolab-3d" data-sd-sig="0x5344">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProtoLab 3D | Hibrit 2D/3D Elektronik & Arduino Prototipleme Stüdyosu</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-sd-engine="0x5344">
+  <header data-sd-role="toolbar-header">
+    <div class="header-top">
+      <div class="logo" data-sd-brand="SD">ProtoLab <span>3D</span> <small>v2.0</small></div>
+      <div class="actions">
+        <select id="preset-select" data-sd-control="presets">
+          <option value="">Hazır Proje Yükle...</option>
+          <option value="arduino-blink">1. Arduino Blink (D13 → 220Ω → LED → GND)</option>
+          <option value="arduino-button">2. Buton Kontrollü LED (digitalRead + Serial)</option>
+          <option value="arduino-pot-servo">3. Potansiyometre ile Servo Kontrolü (A0 → D9)</option>
+          <option value="arduino-bb-alarm">4. Breadboard'lu Çift LED & Buzzer Alarmı</option>
+		  <option value="battery-circuit">5. 9V Pil ile Kapalı Devre (Buton + Direnç + LED)</option>
+          <option value="arduino-hcsr04-rgb">6. HC-SR04 + RGB LED Mesafe Göstergesi</option>
+        </select>
+        <button id="btn-toggle-bb" title="Ortak +5V ve GND dağıtım rayları için Breadboard ekle/kaldır">Breadboard: Kapalı</button>
+        <button id="btn-toggle-code" class="primary">Arduino IDE & Serial</button>
+        <button id="btn-audio" title="Buzzer Ses Çıkışı">Ses: Kapalı</button>
+        <button id="btn-undo" title="Geri Al (Ctrl+Z)">↶</button>
+        <button id="btn-redo" title="İleri Al (Ctrl+Y)">↷</button>
+        <button id="btn-export-json">JSON İndir</button>
+        <button id="btn-import-json">JSON Aç</button>
+        <input type="file" id="json-file-input" accept=".json" hidden>
+        <button id="btn-reset-view" title="2D ve 3D Görünümü Ortala">Görünümü Sıfırla</button>
+        <button id="btn-clear" class="danger">Temizle</button>
+      </div>
+    </div>
+
+    <div class="header-bottom">
+      <div class="toolbar" data-sd-palette="components">
+        <span class="group-label">Bileşen Ekle:</span>
+        <button class="tool-btn" data-type="LED_RED" title="Kısayol: 1">1: Kırmızı LED</button>
+        <button class="tool-btn" data-type="LED_GREEN" title="Kısayol: 2">2: Yeşil LED</button>
+        <button class="tool-btn" data-type="RESISTOR" title="Kısayol: 3">3: Direnç (220Ω)</button>
+        <button class="tool-btn" data-type="BUTTON" title="Kısayol: 4">4: Buton</button>
+        <button class="tool-btn" data-type="POT" title="Kısayol: 5">5: Potansiyometre</button>
+        <button class="tool-btn" data-type="SERVO" title="Kısayol: 6">6: Servo Motor</button>
+		<button class="tool-btn" data-type="BUZZER" title="Kısayol: 7">7: Buzzer</button>
+        <button class="tool-btn" data-type="BATTERY" title="Kısayol: 8">8: 9V Pil</button>
+        <button class="tool-btn" data-type="ULTRASONIC" title="Kısayol: 9">9: HC-SR04</button>
+        <button class="tool-btn" data-type="RGB_LED" title="Kısayol: 0">0: RGB LED</button>
+      </div>
+      <div class="status-pill" id="circuit-status" data-sd-status="idle">Durum: Devre Hazır</div>
+    </div>
+  </header>
+
+  <main class="split-workspace">
+    <section class="pane pane-2d" data-sd-view="2d-schematic">
+      <div class="pane-badge">2D Şema • Kapalı Devre (+ / GND) • Tekerlek: Zoom • Boşluk+Sürükle: Kaydır</div>
+      <canvas id="canvas-2d" data-sd-canvas="2d"></canvas>
+    </section>
+
+    <div class="split-divider"></div>
+
+    <section class="pane pane-3d" data-sd-view="3d-prototype">
+      <div class="pane-badge">Canlı 3D Prototip • Sürükle: 360° Döndür • Tekerlek: Yakınlaş</div>
+      <canvas id="canvas-3d" data-sd-canvas="3d"></canvas>
+      <div id="tooltip-3d" class="tooltip-3d hidden"></div>
+    </section>
+
+    <aside id="code-drawer" class="code-drawer" data-sd-panel="arduino-ide">
+      <div class="code-header">
+        <div class="code-title">
+          <span class="mcu-dot" id="mcu-status-dot"></span>
+          <strong>Arduino Uno IDE</strong>
+        </div>
+        <div class="code-actions">
+          <button id="btn-run-code" class="run-btn">▶ Çalıştır</button>
+          <button id="btn-stop-code">■ Durdur</button>
+          <button id="btn-close-code">✕</button>
+        </div>
+      </div>
+      <textarea id="arduino-code" spellcheck="false"></textarea>
+      <div class="serial-section">
+        <div class="serial-header">
+          <span>Serial Monitor (9600 baud)</span>
+          <button id="btn-clear-serial">Temizle</button>
+        </div>
+        <div id="serial-output" class="serial-output"></div>
+      </div>
+    </aside>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <div id="sd-signature-badge" class="sd-badge hidden" data-sd-stamp="0x5344">
+      <canvas id="sd-monogram-canvas" width="54" height="36"></canvas>
+      <div class="sd-badge-info">
+        <strong>Salih Düzenli</strong>
+        <span>SD-Core • 0x5344</span>
+      </div>
+    </div>
+  </main>
+
+  <footer class="hint-bar">
+    <span><strong>Kapalı Devre:</strong> Kaynak (+) → Bileşen → GND (-) hattı tamamlanmalıdır</span>
+    <span><strong>Etkileşim:</strong> 2D veya 3D sahnede Buton / Potansiyometreye tıkla</span>
+    <span><strong>Sil:</strong> Kabloya sol tıkla • Bileşene sağ tıkla</span>
+    <span><strong>Geri Al:</strong> Ctrl+Z</span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
