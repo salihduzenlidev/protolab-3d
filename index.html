@@ -1,109 +1,242 @@
 <!DOCTYPE html>
-<html lang="tr" data-sd-app="protolab-3d" data-sd-sig="0x5344">
+<html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ProtoLab 3D | Hibrit 2D/3D Elektronik & Arduino Prototipleme Stüdyosu</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProtoLab 3D — 2D/3D Elektronik & Arduino Simülatörü</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body data-sd-engine="0x5344">
-  <header data-sd-role="toolbar-header">
-    <div class="header-top">
-      <div class="logo" data-sd-brand="SD">ProtoLab <span>3D</span> <small>v2.0</small></div>
-      <div class="actions">
-        <select id="preset-select" data-sd-control="presets">
-          <option value="">Hazır Proje Yükle...</option>
-          <option value="arduino-blink">1. Arduino Blink (D13 → 220Ω → LED → GND)</option>
-          <option value="arduino-button">2. Buton Kontrollü LED (digitalRead + Serial)</option>
-          <option value="arduino-pot-servo">3. Potansiyometre ile Servo Kontrolü (A0 → D9)</option>
-          <option value="arduino-bb-alarm">4. Breadboard'lu Çift LED & Buzzer Alarmı</option>
-		  <option value="battery-circuit">5. 9V Pil ile Kapalı Devre (Buton + Direnç + LED)</option>
-          <option value="arduino-hcsr04-rgb">6. HC-SR04 + RGB LED Mesafe Göstergesi</option>
-        </select>
-        <button id="btn-toggle-bb" title="Ortak +5V ve GND dağıtım rayları için Breadboard ekle/kaldır">Breadboard: Kapalı</button>
-        <button id="btn-toggle-code" class="primary">Arduino IDE & Serial</button>
-        <button id="btn-audio" title="Buzzer Ses Çıkışı">Ses: Kapalı</button>
-        <button id="btn-undo" title="Geri Al (Ctrl+Z)">↶</button>
-        <button id="btn-redo" title="İleri Al (Ctrl+Y)">↷</button>
-        <button id="btn-export-json">JSON İndir</button>
-        <button id="btn-import-json">JSON Aç</button>
-        <input type="file" id="json-file-input" accept=".json" hidden>
-        <button id="btn-reset-view" title="2D ve 3D Görünümü Ortala">Görünümü Sıfırla</button>
-        <button id="btn-clear" class="danger">Temizle</button>
-      </div>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">v3.0</span>
+      <h1>ProtoLab 3D <small>2D &amp; 3D Devre Simülatörü</small></h1>
     </div>
 
-    <div class="header-bottom">
-      <div class="toolbar" data-sd-palette="components">
-        <span class="group-label">Bileşen Ekle:</span>
-        <button class="tool-btn" data-type="LED_RED" title="Kısayol: 1">1: Kırmızı LED</button>
-        <button class="tool-btn" data-type="LED_GREEN" title="Kısayol: 2">2: Yeşil LED</button>
-        <button class="tool-btn" data-type="RESISTOR" title="Kısayol: 3">3: Direnç (220Ω)</button>
-        <button class="tool-btn" data-type="BUTTON" title="Kısayol: 4">4: Buton</button>
-        <button class="tool-btn" data-type="POT" title="Kısayol: 5">5: Potansiyometre</button>
-        <button class="tool-btn" data-type="SERVO" title="Kısayol: 6">6: Servo Motor</button>
-		<button class="tool-btn" data-type="BUZZER" title="Kısayol: 7">7: Buzzer</button>
-        <button class="tool-btn" data-type="BATTERY" title="Kısayol: 8">8: 9V Pil</button>
-        <button class="tool-btn" data-type="ULTRASONIC" title="Kısayol: 9">9: HC-SR04</button>
-        <button class="tool-btn" data-type="RGB_LED" title="Kısayol: 0">0: RGB LED</button>
-      </div>
-      <div class="status-pill" id="circuit-status" data-sd-status="idle">Durum: Devre Hazır</div>
+    <div id="circuit-status" class="status-pill">Durum: Devre Hazır</div>
+
+    <div class="actions">
+      <select id="preset-select" title="Hazır Devre Şablonları">
+        <option value="">Hazır Devre Seç...</option>
+        <option value="bos">Temiz Devre (Boş Başlangıç)</option>
+        <option value="arduino-blink">1. LED Yakıp Söndürme</option>
+        <option value="traffic">2. Trafik Lambası (RGB)</option>
+        <option value="arduino-button">3. Butonla LED</option>
+        <option value="arduino-pot-servo">4. Potansiyometre + Servo</option>
+        <option value="motor-speed">5. Motor Hız Kontrolü</option>
+        <option value="temp-fan">6. Sıcaklık Kontrollü Fan</option>
+        <option value="night-lamp">7. Otomatik Gece Lambası</option>
+        <option value="arduino-pwm-rgb">8. RGB Renk Geçişi</option>
+        <option value="arduino-hcsr04-alarm">9. Park Sensörü</option>
+        <option value="arduino-servo-gate">10. Akıllı Bariyer</option>
+        <option value="battery-circuit">11. 9V Pil Devresi (Kodsuz)</option>
+        <option value="diode-led">12. Diyotlu LED (Yön Testi)</option>
+        <option value="npn-motor">13. Transistörlü Motor (PWM)</option>
+        <option value="relay-lamp">14. Röle ile Lamba</option>
+        <option value="lcd-hello">15. LCD Merhaba + Sayaç</option>
+        <option value="dht-lcd">16. DHT11 + LCD Termometre</option>
+      </select>
+
+      <select id="wire-color-select" title="Kablo Rengi">
+        <option value="auto">Kablo: Otomatik</option>
+        <option value="#ef4444">Kırmızı (+)</option>
+        <option value="#3b82f6">Mavi (-)</option>
+        <option value="#22c55e">Yeşil (Sinyal)</option>
+        <option value="#facc15">Sarı</option>
+        <option value="#f97316">Turuncu</option>
+        <option value="#a855f7">Mor</option>
+      </select>
+
+      <button type="button" id="btn-toggle-bb" class="active-toggle">Breadboard: Açık</button>
+      <button type="button" id="btn-toggle-labels" class="active-toggle">Etiketler: Açık</button>
+      <button type="button" id="btn-audio">Ses: Kapalı</button>
+      <button type="button" id="btn-rotate-node" title="R">Döndür (R)</button>
+      <button type="button" id="btn-clone-node" title="Ctrl+D">Kopyala</button>
+      <button type="button" id="btn-undo" title="Ctrl+Z">Geri Al</button>
+      <button type="button" id="btn-redo" title="Ctrl+Y">İleri Al</button>
+      <button type="button" id="btn-cam-3d">3D Açı</button>
+      <button type="button" id="btn-cam-top">Üst Açı</button>
+      <button type="button" id="btn-cam-focus">Odakla</button>
+      <button type="button" id="btn-reset-view">Görünümü Sıfırla</button>
+      <button type="button" id="btn-toggle-code" class="primary">Arduino IDE</button>
+      <button type="button" id="btn-export-json">JSON İndir</button>
+      <button type="button" id="btn-import-json">JSON Yükle</button>
+      <button type="button" id="btn-clear" class="danger">Temizle</button>
+      <input type="file" id="json-file-input" accept=".json" class="hidden" />
     </div>
   </header>
 
-  <main class="split-workspace">
-    <section class="pane pane-2d" data-sd-view="2d-schematic">
-      <div class="pane-badge">2D Şema • Kapalı Devre (+ / GND) • Tekerlek: Zoom • Boşluk+Sürükle: Kaydır</div>
-      <canvas id="canvas-2d" data-sd-canvas="2d"></canvas>
-    </section>
-
-    <div class="split-divider"></div>
-
-    <section class="pane pane-3d" data-sd-view="3d-prototype">
-      <div class="pane-badge">Canlı 3D Prototip • Sürükle: 360° Döndür • Tekerlek: Yakınlaş</div>
-      <canvas id="canvas-3d" data-sd-canvas="3d"></canvas>
-      <div id="tooltip-3d" class="tooltip-3d hidden"></div>
-    </section>
-
-    <aside id="code-drawer" class="code-drawer" data-sd-panel="arduino-ide">
-      <div class="code-header">
-        <div class="code-title">
-          <span class="mcu-dot" id="mcu-status-dot"></span>
-          <strong>Arduino Uno IDE</strong>
-        </div>
-        <div class="code-actions">
-          <button id="btn-run-code" class="run-btn">▶ Çalıştır</button>
-          <button id="btn-stop-code">■ Durdur</button>
-          <button id="btn-close-code">✕</button>
-        </div>
+  <main class="workspace">
+    <aside class="palette">
+      <div class="palette-header">
+        <span>BİLEŞENLER</span>
+        <small>Sürükle bırak</small>
       </div>
-      <textarea id="arduino-code" spellcheck="false"></textarea>
-      <div class="serial-section">
-        <div class="serial-header">
-          <span>Serial Monitor (9600 baud)</span>
-          <button id="btn-clear-serial">Temizle</button>
-        </div>
-        <div id="serial-output" class="serial-output"></div>
+
+      <button type="button" class="tool-btn" draggable="true" data-type="LED_RED">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 24V17a8 8 0 0 1 16 0v7z" fill="#ef4444"/><rect x="10" y="24" width="20" height="3.5" rx="1.5" fill="#ef4444" opacity=".75"/>
+<path d="M15 16a5 5 0 0 1 4-4" stroke="#fecaca" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M16 28v8M24 28v6" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>Kırmızı LED
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="LED_GREEN">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 24V17a8 8 0 0 1 16 0v7z" fill="#10b981"/><rect x="10" y="24" width="20" height="3.5" rx="1.5" fill="#10b981" opacity=".75"/>
+<path d="M15 16a5 5 0 0 1 4-4" stroke="#a7f3d0" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M16 28v8M24 28v6" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>Yeşil LED
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="RGB_LED">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="rg"><path d="M11 24V17a9 9 0 0 1 18 0v7z"/></clipPath></defs>
+<g clip-path="url(#rg)"><rect x="10" y="6" width="6.3" height="20" fill="#ef4444"/><rect x="16.3" y="6" width="6.4" height="20" fill="#22c55e"/><rect x="22.7" y="6" width="7.3" height="20" fill="#3b82f6"/></g>
+<rect x="9" y="24" width="22" height="3.5" rx="1.5" fill="#e2e8f0" opacity=".85"/><path d="M14 28v8M18.5 28v6M23 28v6M27.5 28v8" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>RGB LED
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="RESISTOR">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 20h9M28 20h9" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/><rect x="11" y="14" width="18" height="12" rx="5" fill="#d9b98c"/>
+<rect x="15" y="14" width="2.6" height="12" fill="#a855f7"/><rect x="19.5" y="14" width="2.6" height="12" fill="#ef4444"/><rect x="24" y="14" width="2.6" height="12" fill="#facc15"/></svg>Direnç
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="BUTTON">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="9" width="22" height="22" rx="4" fill="#475569"/><circle cx="20" cy="20" r="7.5" fill="#ef4444"/><circle cx="18" cy="18" r="2.2" fill="#fecaca" opacity=".8"/>
+<path d="M5 14h4M5 26h4M31 14h4M31 26h4" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>Push Buton
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="POT">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="8" width="24" height="24" rx="5" fill="#0284c7"/><circle cx="20" cy="19" r="8.5" fill="#e2e8f0"/><circle cx="20" cy="19" r="8.5" fill="none" stroke="#94a3b8" stroke-width="1.2"/>
+<path d="M20 19l4.5-5" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/><path d="M13 32v4M20 32v4M27 32v4" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>Potansiyometre
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="SERVO">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="14" width="26" height="16" rx="2.5" fill="#4f46e5"/><rect x="9" y="11" width="6" height="3" fill="#4338ca"/><circle cx="29" cy="11" r="4.2" fill="#e2e8f0"/>
+<path d="M29 11l5-5" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/><path d="M6 19H2M6 22H2M6 25H2" stroke="#facc15" stroke-width="1.8"/><circle cx="29" cy="11" r="1.4" fill="#475569"/></svg>Servo Motor
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="BUZZER">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="12.5" fill="#1f2937" stroke="#fb923c" stroke-width="1.8"/><circle cx="20" cy="18" r="3.2" fill="#0b1220"/>
+<path d="M11 11l3 0M12.5 9.5v3" stroke="#fb923c" stroke-width="1.5" stroke-linecap="round"/><path d="M14 31v5M26 31v5" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>Piezo Buzzer
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="BATTERY">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="10" y="12" width="20" height="24" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.4"/><rect x="10" y="12" width="20" height="9" rx="3" fill="#f59e0b"/>
+<circle cx="15.5" cy="8" r="3.2" fill="#cbd5e1"/><rect x="22" y="5" width="6.4" height="6.4" rx="1.4" fill="#cbd5e1"/>
+<text x="20" y="31" font-size="9.5" font-weight="800" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif">9V</text></svg>9V Pil
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="ULTRASONIC">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="9" width="34" height="19" rx="3" fill="#0e7490"/><circle cx="12.5" cy="18.5" r="6.4" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.6"/><circle cx="27.5" cy="18.5" r="6.4" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.6"/>
+<circle cx="12.5" cy="18.5" r="2.2" fill="#475569"/><circle cx="27.5" cy="18.5" r="2.2" fill="#475569"/><path d="M11 28v6M17 28v6M23 28v6M29 28v6" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/></svg>HC-SR04 Sensör
+      </button>
+
+      <button type="button" class="tool-btn" draggable="true" data-type="LDR">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="12.5" fill="#2dd4bf"/><path d="M12.5 11.5h15L12.5 16h15l-15 4.5h15" stroke="#facc15" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 31v5M25 31v5" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>LDR Işık Sensörü
+      </button>
+
+      <button type="button" class="tool-btn" draggable="true" data-type="MOTOR">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="#64748b" stroke="#94a3b8" stroke-width="1.6"/><circle cx="20" cy="20" r="3" fill="#e2e8f0"/>
+<g fill="#38bdf8"><ellipse cx="20" cy="12.5" rx="2.8" ry="5"/><ellipse cx="26.5" cy="24" rx="2.8" ry="5" transform="rotate(120 26.5 24)"/><ellipse cx="13.5" cy="24" rx="2.8" ry="5" transform="rotate(-120 13.5 24)"/></g><circle cx="20" cy="20" r="2.4" fill="#e2e8f0"/></svg>DC Motor
+      </button>
+
+      <button type="button" class="tool-btn" draggable="true" data-type="TMP36">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M10 9h20v12a10 10 0 0 1-20 0z" fill="#1f2937" stroke="#ef4444" stroke-width="1.6"/><path d="M10 9h20" stroke="#cbd5e1" stroke-width="2"/>
+<text x="20" y="22" font-size="8.5" font-weight="800" text-anchor="middle" fill="#fca5a5" font-family="system-ui,sans-serif">°C</text><path d="M14 31v5M20 31v5M26 31v5" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>TMP36 Sıcaklık
+      </button>
+
+      <button type="button" class="tool-btn" draggable="true" data-type="DIODE">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 20h10M28 20h9" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/><path d="M13 11v18l15-9z" fill="#94a3b8"/><path d="M29 10v20" stroke="#f1f5f9" stroke-width="3" stroke-linecap="round"/></svg>Diyot 1N4007
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="NPN">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><circle cx="21" cy="20" r="13" fill="none" stroke="#818cf8" stroke-width="1.8"/><path d="M3 20h12M15 12v16" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M15 17l11-7v-6M15 23l11 7v6" stroke="#e2e8f0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 30l-7-1.5 3.5-5z" fill="#e2e8f0"/></svg>NPN Transistör
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="RELAY">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="7" width="34" height="23" rx="3" fill="#2563eb"/><rect x="7" y="11" width="12" height="10" rx="1.5" fill="#0f172a"/>
+<path d="M25 24l6-8" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round"/><circle cx="25" cy="24" r="2" fill="#e2e8f0"/><circle cx="31" cy="14" r="1.8" fill="#e2e8f0"/><circle cx="8" cy="26" r="1.8" fill="#4ade80"/>
+<path d="M10 30v6M20 30v6M30 30v6" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>Röle Modülü
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="LCD_I2C">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="8" width="32" height="24" rx="3" fill="#14532d"/><rect x="7" y="11" width="26" height="14" rx="1.5" fill="#a3e635"/>
+<g fill="#14532d"><rect x="9" y="13.5" width="2.6" height="4"/><rect x="13" y="13.5" width="2.6" height="4"/><rect x="17" y="13.5" width="2.6" height="4"/><rect x="21" y="13.5" width="2.6" height="4"/><rect x="9" y="19" width="2.6" height="4"/><rect x="13" y="19" width="2.6" height="4"/></g>
+<path d="M10 32v4M16 32v4M22 32v4M28 32v4" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>I2C LCD 16x2
+      </button>
+      <button type="button" class="tool-btn" draggable="true" data-type="DHT11">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="10" y="4" width="20" height="26" rx="3" fill="#0ea5e9"/><g fill="#075985"><circle cx="15" cy="10" r="1.7"/><circle cx="20" cy="10" r="1.7"/><circle cx="25" cy="10" r="1.7"/><circle cx="15" cy="15" r="1.7"/><circle cx="20" cy="15" r="1.7"/><circle cx="25" cy="15" r="1.7"/><circle cx="15" cy="20" r="1.7"/><circle cx="20" cy="20" r="1.7"/><circle cx="25" cy="20" r="1.7"/></g>
+<text x="20" y="27.5" font-size="6" font-weight="800" text-anchor="middle" fill="#e0f2fe" font-family="system-ui,sans-serif">DHT11</text><path d="M14 30v6M20 30v6M26 30v6" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>DHT11 Sıcaklık/Nem
+      </button>
+
+      <div class="help-box">
+        <strong>Kısayollar &amp; İpuçları</strong>
+        <ul>
+          <li>Pinlerden sürükleyerek kablo çekin</li>
+          <li>Kabloya tıklayarak silebilirsiniz</li>
+          <li>Bileşene sağ tıklayarak silin</li>
+          <li><code>Space</code> + Sürükle: 2D kaydır</li>
+          <li><code>R</code>: Seçili bileşeni 90° döndür</li>
+        </ul>
       </div>
     </aside>
 
-    <div id="toast" class="toast hidden"></div>
-
-    <div id="sd-signature-badge" class="sd-badge hidden" data-sd-stamp="0x5344">
-      <canvas id="sd-monogram-canvas" width="54" height="36"></canvas>
-      <div class="sd-badge-info">
-        <strong>Salih Düzenli</strong>
-        <span>SD-Core • 0x5344</span>
+    <section class="pane">
+      <div class="pane-header">
+        <span>2D DEVRE ŞEMASI</span>
+        <small>Pinler arası kablo çekin • Tek tıkla değer değiştirin</small>
       </div>
-    </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-2d"></canvas>
+        <div id="probe-2d" class="probe-2d hidden"></div>
+        <div id="sd-signature-badge" class="sd-signature-badge hidden">
+          <canvas id="sd-monogram-canvas" width="52" height="36"></canvas>
+          <div class="sd-sig-meta">
+            <strong>ProtoLab 3D</strong>
+            <span>SD-Core • 0x5344</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane">
+      <div class="pane-header">
+        <span>3D CANLI ÖNİZLEME</span>
+        <small>Sürükle: Döndür • Tekerlek: Yakınlaştır • Tıkla: Etkileşim</small>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-3d"></canvas>
+        <div id="tooltip-3d" class="tooltip-3d hidden"></div>
+      </div>
+    </section>
+
+    <aside id="code-drawer" class="code-drawer">
+      <div class="code-header">
+        <div class="code-title">
+          <span id="mcu-status-dot" class="mcu-dot"></span>
+          <strong>Arduino UNO IDE</strong>
+        </div>
+        <div class="code-actions">
+          <button type="button" id="btn-run-code" class="run-btn">Çalıştır ▶</button>
+          <button type="button" id="btn-stop-code" class="stop-btn">Durdur ■</button>
+          <button type="button" id="btn-close-code">✕</button>
+        </div>
+      </div>
+
+      <div class="ide-editor-shell">
+        <div id="ide-line-gutter" class="ide-line-gutter"></div>
+        <div class="ide-editor-stage">
+          <div id="ide-error-backdrop" class="ide-error-backdrop"></div>
+          <textarea id="arduino-code" spellcheck="false"></textarea>
+        </div>
+      </div>
+
+      <div id="ide-error-panel" class="ide-error-panel">
+        <div class="ide-error-header">
+          <span>KOD HATALARI</span>
+          <span id="ide-error-count" class="ide-error-badge ok">0 Hata</span>
+        </div>
+        <div id="ide-error-list" class="ide-error-list"></div>
+      </div>
+
+      <div class="serial-box">
+        <div class="serial-header">
+          <span>SERİ PORT EKRANI (9600 BAUD)</span>
+          <button type="button" id="btn-clear-serial">Temizle</button>
+        </div>
+        <div id="serial-output" class="serial-output"></div>
+        <div class="serial-input-row">
+          <input type="text" id="serial-input" placeholder="Seri porta veri gönder..." />
+          <button type="button" id="btn-send-serial">Gönder</button>
+        </div>
+      </div>
+    </aside>
   </main>
 
-  <footer class="hint-bar">
-    <span><strong>Kapalı Devre:</strong> Kaynak (+) → Bileşen → GND (-) hattı tamamlanmalıdır</span>
-    <span><strong>Etkileşim:</strong> 2D veya 3D sahnede Buton / Potansiyometreye tıkla</span>
-    <span><strong>Sil:</strong> Kabloya sol tıkla • Bileşene sağ tıkla</span>
-    <span><strong>Geri Al:</strong> Ctrl+Z</span>
-  </footer>
+  <div id="toast" class="toast hidden"></div>
 
   <script src="script.js"></script>
 </body>
