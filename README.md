@@ -69,7 +69,7 @@ Start with an empty board or load one of these:
 
 ## 🚀 Quick start
 
-1. Open the [live demo][(https://USERNAME.github.io/REPOSITORY/)](https://salihduzenlidev.github.io/protolab-3d/) in Chrome or Edge.
+1. Open the [live demo][(https://salihduzenlidev.github.io/protolab-3d/)](https://salihduzenlidev.github.io/protolab-3d/) in Chrome or Edge.
 2. Pick an example from **Hazır Devre Seç**, or drag parts onto the empty board.
 3. Open **Arduino IDE**.
 4. Press **Çalıştır** (Run) and watch the circuit respond.
