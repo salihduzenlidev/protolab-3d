@@ -451,7 +451,13 @@ function compile(src) {
     return out;
   }
 
-  const block = () => scoped(() => { need("{"); let s = ""; while (!eat("}")) s += statement(); return `{${s}}`; });
+  let inClass = false;
+  const stepCall = () => {
+    if (inClass || !T[p]) return "";
+    const vars = scopes.flatMap((scope) => Object.keys(scope).filter((n) => !scope[n].member).map((n) => `${JSON.stringify(n)}:u_${n}`));
+    return `if(window.__dbg)await window.__dbg(${T[p].line},{${vars}});`;
+  };
+  const block = () => scoped(() => { need("{"); let s = ""; while (!eat("}")) s += stepCall() + statement(); return `{${s}}`; });
   const paren = () => { need("("); const e = expr(); need(")"); return e.js; };
   const loopBody = () => `{await __tick();${statement()}}`;
 
@@ -555,7 +561,7 @@ function compile(src) {
   while (p < T.length) {
     if (eat(";")) continue;
     if (eat("enum")) { enumDef(); continue; }
-    if (eat("struct") || eat("class")) { out += classDef(); continue; }
+    if (eat("struct") || eat("class")) { inClass = true; out += classDef(); inClass = false; continue; }
     const t = type();
     if (peek(1) === "(" && !types[t]) {
       const name = ident(); p++;
@@ -5800,4 +5806,168 @@ ArduinoDevices.register("dht", {
   render();
   const room = location.hash.match(/^#room=([\w-]+)$/)?.[1];
   if (room) start(room);
+})();
+
+(() => {
+  const codeBox = document.getElementById("arduino-code");
+  const actions = document.querySelector(".code-actions");
+  const makeButton = (parent, text, onclick) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    b.onclick = onclick;
+    parent.append(b);
+    return b;
+  };
+
+  const vars = document.createElement("pre");
+  vars.id = "debug-vars";
+  vars.hidden = true;
+  document.querySelector(".ide-editor-shell").after(vars);
+  let paused = false, advance = false;
+
+  function reset() {
+    paused = advance = false;
+    window.__dbg = null;
+    vars.hidden = true;
+  }
+
+  async function hook(line, values) {
+    if (!paused) return;
+    const lines = codeBox.value.split("\n");
+    const start = lines.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+    codeBox.focus({ preventScroll: true });
+    codeBox.setSelectionRange(start, start + (lines[line - 1] || "").length);
+    codeBox.scrollTop = Math.max(0, (line - 5) * 19);
+    vars.hidden = false;
+    vars.textContent = [`Sıradaki satır: ${line}`, ...Object.entries(values).map(([k, v]) => `${k} = ${JSON.stringify(v)}`)].join("\n");
+    while (paused && !advance && arduinoState.running) await new Promise((r) => setTimeout(r, 50));
+    advance = false;
+  }
+
+  const step = makeButton(actions, "Adım ⏭", () => {
+    if (arduinoState.running && paused) return void (advance = true);
+    paused = true;
+    window.__dbg = hook;
+    if (!arduinoState.running) document.getElementById("btn-run-code").click();
+  });
+  const resume = makeButton(actions, "Devam", () => {
+    paused = false;
+    vars.hidden = true;
+  });
+  step.className = resume.className = "debug-btn";
+  actions.prepend(step, resume);
+  document.getElementById("btn-stop-code").addEventListener("click", reset);
+
+  const dialog = document.createElement("dialog");
+  dialog.id = "report-dialog";
+  document.body.append(dialog);
+
+  const pinName = (id) => {
+    if (id.startsWith("ARD_")) return `Arduino ${id.slice(4)}`;
+    const rail = id.match(/^BB_(VCC|GND)_/);
+    if (rail) return `Breadboard ${rail[1] === "VCC" ? "+" : "-"} hattı`;
+    const node = nodes.find((n) => id.startsWith(`NODE_${n.id}_`));
+    return node ? `${partName(node)} ${id.slice(`NODE_${node.id}_`.length)}` : id;
+  };
+  const partName = (n) => `${getNodeFriendlyName(n)}${n.type === "RESISTOR" && n.ohms ? ` (${n.ohms}Ω)` : ""}`;
+
+  function report() {
+    const counts = {};
+    for (const n of nodes) {
+      const name = partName(n).replace(/ \(#\d+\)/, "");
+      counts[name] = (counts[name] || 0) + 1;
+    }
+    const parts = ["1 × Arduino UNO", ...(hasBreadboard ? ["1 × Breadboard"] : []), ...Object.entries(counts).map(([name, c]) => `${c} × ${name}`), `${wires.length} × Jumper kablo`];
+    const links = wires.map((w, i) => `${i + 1}. ${pinName(w.from)} → ${pinName(w.to)}`);
+    return `MALZEME LİSTESİ\n${parts.join("\n")}\n\nBAĞLANTILAR\n${links.join("\n") || "Henüz kablo yok"}`;
+  }
+
+  async function copy(text, done) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(done);
+    } catch {
+      showToast("Kopyalanamadı, metni seçip kopyalayın");
+    }
+  }
+
+  function show(title, text, done) {
+    dialog.textContent = "";
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    const area = document.createElement("textarea");
+    area.readOnly = true;
+    area.value = text;
+    dialog.append(heading, area);
+    makeButton(dialog, "Kopyala", () => copy(area.value, done));
+    makeButton(dialog, "Kapat", () => dialog.close());
+    dialog.showModal();
+  }
+
+  const AI_URL = "https://protolab-ai.salihduzenli.workers.dev";
+
+  const context = () => [
+    report(),
+    `DEVRE UYARILARI\n${circuitDiagnostics.filter((d) => d.severity === "error" || d.severity === "warn").map((d) => d.title).join("\n") || "Yok"}`,
+    `KOD HATALARI\n${analyzeArduinoCodeLines(codeBox.value).map((e) => `Satır ${e.line}: ${e.message}`).join("\n") || "Yok"}`,
+    `KOD\n${codeBox.value}`,
+    `SERİ PORT (son kısım)\n${document.getElementById("serial-output").innerText.slice(-600) || "Boş"}`
+  ].join("\n\n");
+
+  const chat = document.createElement("div");
+  chat.id = "ai-chat";
+  chat.hidden = true;
+  document.body.append(chat);
+  const title = document.createElement("strong");
+  title.textContent = "Yapay Zekâ Yardımcısı";
+  chat.append(title);
+  makeButton(chat, "✕", () => (chat.hidden = true));
+  const log = document.createElement("div");
+  log.className = "ai-log";
+  const input = document.createElement("input");
+  input.maxLength = 500;
+  input.placeholder = "Devren veya kodun hakkında sor...";
+  chat.append(log, input);
+  const sendButton = makeButton(chat, "Gönder", ask);
+  input.addEventListener("keydown", (e) => e.key === "Enter" && ask());
+
+  function say(who, text) {
+    const line = document.createElement("p");
+    line.className = who;
+    line.textContent = text;
+    log.append(line);
+    log.scrollTop = log.scrollHeight;
+    return line;
+  }
+
+  async function ask() {
+    const question = input.value.trim();
+    if (!question || sendButton.disabled) return;
+    if (!AI_URL) return void say("ai", "Yardımcı henüz bağlanmadı.");
+    say("me", question);
+    input.value = "";
+    sendButton.disabled = true;
+    const answer = say("ai", "Düşünüyor...");
+    try {
+      const response = await fetch(AI_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ context: context(), question })
+      });
+      const data = await response.json();
+      answer.textContent = data.answer || data.error || "Cevap alınamadı.";
+    } catch {
+      answer.textContent = "Bağlantı kurulamadı.";
+    }
+    sendButton.disabled = false;
+    log.scrollTop = log.scrollHeight;
+  }
+
+  const top = document.querySelector(".actions");
+  makeButton(top, "Malzeme Listesi", () => show("Malzeme ve bağlantı listesi", report(), "Liste kopyalandı"));
+  makeButton(top, "Yapay Zekâ", () => {
+    chat.hidden = !chat.hidden;
+    if (!chat.hidden) input.focus();
+  });
 })();
