@@ -4600,7 +4600,7 @@ verifyEngineSignature();
 mountExtraWorkspaceControls();
 mountResizablePanels();
 resizeCanvases();
-loadPreset("arduino-servo-gate");
+loadPreset("bos");
 requestAnimationFrame(animationLoop);
 
 ;
@@ -4636,9 +4636,6 @@ try {
     restore(fromB64(location.hash.slice(3)));
     history.replaceState(null, "", location.pathname);
     showToast("Paylaşılan devre yüklendi");
-  } else if (localStorage.getItem(KEY)) {
-    restore(localStorage.getItem(KEY));
-    showToast("Son çalışman geri yüklendi");
   }
 } catch {
   showToast("Kayıt okunamadı");
@@ -4646,6 +4643,7 @@ try {
 
 let last = "";
 const autosave = () => {
+  if (!nodes.length) return;
   const now = snapshot();
   if (now === last) return;
   try { localStorage.setItem(KEY, now); last = now; } catch {}
@@ -4720,6 +4718,23 @@ window.loadPreset = (name) => {
 };
 select.after(save, remove);
 listMine();
+
+let previous = null;
+try { previous = localStorage.getItem(KEY); } catch {}
+if (previous) {
+  select.add(new Option("Son Çalışmam", "son"), 1);
+  const loadOther = loadPreset;
+  window.loadPreset = (name) => {
+    if (name !== "son") return loadOther(name);
+    remove.style.display = "none";
+    try {
+      restore(previous);
+      select.value = "son";
+    } catch {
+      showToast("Kayıt okunamadı");
+    }
+  };
+}
 
 const values = [];
 const plot = document.createElement("canvas");
