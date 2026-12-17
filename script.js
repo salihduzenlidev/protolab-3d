@@ -5540,3 +5540,264 @@ ArduinoDevices.register("dht", {
   setInterval(() => current && !nodes.includes(current) && close(), 300);
   document.addEventListener("keydown", (e) => e.key === "Escape" && close());
 })();
+(() => {
+  const LIBRARY = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+  const SHARED = ["id", "type", "x", "y", "w", "h", "rotation", "ohms", "potValue", "lightLevel", "distanceCm", "temp", "hum", "addr", "motor", "tmp"];
+  const codeBox = document.getElementById("arduino-code");
+  const members = new Map();
+  let peer = null, isHost = false, hostLink = null, myName = "", roster = [], canEdit = true;
+  let ready = false, synced = "", pending = null, dragging = false;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  document.querySelector(".actions").append(button);
+  const panel = document.createElement("div");
+  panel.id = "room-panel";
+  panel.hidden = true;
+  document.body.append(panel);
+
+  const pick = (node) => Object.fromEntries(SHARED.filter((k) => node[k] !== undefined).map((k) => [k, node[k]]));
+  const current = () => JSON.stringify({ nodes: nodes.map(pick), wires, nextId, hasBreadboard, code: codeBox.value });
+  const fresh = () => ({ rotation: 0, pressed: false, rgb: { r: 0, g: 0, b: 0 }, powered: false, openGround: false, signalLevel: 0, resistance: 0, burned: false, servoAngle: -1.2, targetAngle: -1.2, customAngle: null, customFreq: null });
+  const cleanName = (text) => String(text ?? "").trim().slice(0, 20) || "İsimsiz";
+
+  function el(tag, text, onclick) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (onclick) { node.type = "button"; node.onclick = onclick; }
+    return node;
+  }
+
+  function render() {
+    button.textContent = peer ? `Oturum (${roster.length || 1})` : "Birlikte Çalış";
+    panel.textContent = "";
+    if (!peer) { panel.hidden = true; return; }
+    panel.append(el("strong", "Ortak Oturum"), el("button", "✕", () => (panel.hidden = true)));
+    for (const user of roster) {
+      const row = el("div", "");
+      row.append(el("span", `${user.name}${user.host ? " (oturum sahibi)" : ""}${user.edit ? "" : " · izliyor"}`));
+      const member = members.get(user.id);
+      if (isHost && member) {
+        row.append(
+          el("button", member.edit ? "Sadece izlesin" : "Düzenleyebilsin", () => setEdit(member, !member.edit)),
+          el("button", "Çıkar", () => kick(member, "Oturumdan çıkarıldın"))
+        );
+      }
+      panel.append(row);
+    }
+    if (isHost) {
+      for (const member of members.values()) {
+        if (member.approved) continue;
+        const row = el("div", "");
+        row.append(el("span", `${member.name} katılmak istiyor`), el("button", "Kabul et", () => approve(member)), el("button", "Reddet", () => kick(member, "Katılma isteğin reddedildi")));
+        panel.append(row);
+      }
+      panel.append(el("button", "Linki kopyala", copyLink), el("button", "Oturumu bitir", () => leave("Oturum bitirildi")));
+    } else {
+      panel.append(el("button", "Oturumdan ayrıl", () => leave("Oturumdan ayrıldın")));
+    }
+  }
+
+  async function copyLink() {
+    const url = `${location.href.split("#")[0]}#room=${peer.id}`;
+    try { await navigator.clipboard.writeText(url); showToast("Oda linki kopyalandı"); }
+    catch { prompt("Oda linkini gönder:", url); }
+  }
+
+  const approved = () => [...members.values()].filter((m) => m.approved);
+  const send = (member, message) => member.link.open && member.link.send(message);
+  const broadcast = (message, except) => approved().forEach((m) => m !== except && send(m, message));
+
+  function publishRoster() {
+    roster = [{ id: "host", name: myName, host: true, edit: true }, ...approved().map((m) => ({ id: m.link.peer, name: m.name, edit: m.edit }))];
+    broadcast({ type: "users", users: roster });
+    render();
+  }
+
+  function approve(member) {
+    member.approved = true;
+    send(member, { type: "welcome", edit: member.edit });
+    send(member, { type: "state", state: current() });
+    publishRoster();
+    showToast(`${member.name} katıldı`);
+  }
+
+  function setEdit(member, edit) {
+    member.edit = edit;
+    send(member, { type: "role", edit });
+    send(member, { type: "state", state: current() });
+    publishRoster();
+  }
+
+  function drop(member) {
+    if (!members.delete(member.link.peer)) return;
+    if (member.approved) showToast(`${member.name} ayrıldı`);
+    publishRoster();
+  }
+
+  function kick(member, reason) {
+    send(member, { type: "kick", reason });
+    member.approved = false;
+    members.delete(member.link.peer);
+    setTimeout(() => member.link.close(), 300);
+    publishRoster();
+  }
+
+  function apply(text) {
+    const d = JSON.parse(text);
+    if (!Array.isArray(d.nodes) || !Array.isArray(d.wires) || JSON.stringify([d.nodes, d.wires, d.nextId]).includes("<")) return;
+    const old = new Map(nodes.map((n) => [n.id, n]));
+    nodes = d.nodes.map((remote) => {
+      const mine = old.get(remote.id);
+      if (mine && mine.type === remote.type) return Object.assign(mine, pick(remote));
+      const node = fresh();
+      ExtComponents[remote.type]?.init?.(node);
+      return Object.assign(node, pick(remote));
+    });
+    wires = d.wires;
+    nextId = Number(d.nextId) || 1;
+    if (!nodes.some((n) => n.id === selectedNodeId)) selectedNodeId = null;
+    if (Boolean(d.hasBreadboard) !== hasBreadboard) setBreadboardState(Boolean(d.hasBreadboard), false);
+    const code = String(d.code ?? "");
+    if (codeBox.value !== code) {
+      const { selectionStart, selectionEnd, scrollTop } = codeBox;
+      codeBox.value = code;
+      codeBox.setSelectionRange(selectionStart, selectionEnd);
+      codeBox.scrollTop = scrollTop;
+      updateCodeDiagnosticsUI();
+    }
+    evaluateCircuit();
+    renderAll();
+    synced = current();
+  }
+
+  function receiveState(text, from) {
+    if (dragging) { pending = [text, from]; return; }
+    try { apply(text); } catch { return; }
+    ready = true;
+    if (isHost) broadcast({ type: "state", state: text }, from);
+  }
+
+  function fromGuest(member, message) {
+    if (message?.type === "hello" && !member.approved) {
+      member.name = cleanName(message.name);
+      members.set(member.link.peer, member);
+      panel.hidden = false;
+      render();
+      showToast(`${member.name} katılmak istiyor`);
+    } else if (message?.type === "state" && member.approved) {
+      if (member.edit) receiveState(message.state, member);
+      else send(member, { type: "state", state: current() });
+    }
+  }
+
+  function fromHost(message) {
+    if (message?.type === "welcome" || message?.type === "role") {
+      canEdit = Boolean(message.edit);
+      codeBox.readOnly = !canEdit;
+      showToast(canEdit ? "Oturumdasın, düzenleyebilirsin" : "Sadece izleme modundasın");
+    } else if (message?.type === "state") {
+      receiveState(message.state);
+    } else if (message?.type === "users") {
+      const before = new Map(roster.map((u) => [u.id, u.name]));
+      roster = message.users;
+      if (before.size) {
+        for (const u of roster) if (!before.delete(u.id)) showToast(`${u.name} katıldı`);
+        before.forEach((name) => showToast(`${name} ayrıldı`));
+      }
+      render();
+    } else if (message?.type === "kick") {
+      leave(message.reason);
+    }
+  }
+
+  function leave(message) {
+    const old = peer;
+    peer = null;
+    hostLink = null;
+    members.clear();
+    roster = [];
+    ready = false;
+    pending = null;
+    canEdit = true;
+    codeBox.readOnly = false;
+    setTimeout(() => old?.destroy(), 100);
+    history.replaceState(null, "", location.pathname);
+    render();
+    showToast(message);
+  }
+
+  const loadLibrary = () => window.Peer ? Promise.resolve() : new Promise((resolve, reject) => {
+    const tag = el("script", "");
+    tag.src = LIBRARY;
+    tag.onload = resolve;
+    tag.onerror = () => { tag.remove(); reject(); };
+    document.head.append(tag);
+  });
+
+  async function start(room) {
+    if (peer) return;
+    const answer = prompt("Oturumda görünecek adın:", "");
+    if (answer === null) return;
+    myName = cleanName(answer);
+    try { await loadLibrary(); } catch { return showToast("Bağlantı kütüphanesi yüklenemedi"); }
+    isHost = !room;
+    peer = new window.Peer();
+    render();
+    peer.on("open", () => {
+      if (isHost) {
+        ready = true;
+        synced = current();
+        history.replaceState(null, "", `${location.pathname}#room=${peer.id}`);
+        panel.hidden = false;
+        publishRoster();
+        return copyLink();
+      }
+      hostLink = peer.connect(room, { reliable: true });
+      hostLink.on("open", () => {
+        hostLink.send({ type: "hello", name: myName });
+        showToast("Oturum sahibinin onayı bekleniyor");
+      });
+      hostLink.on("data", fromHost);
+      hostLink.on("close", () => peer && leave("Oturum sona erdi"));
+    });
+    peer.on("connection", (link) => {
+      if (!isHost) return link.close();
+      const member = { link, name: "", approved: false, edit: true };
+      link.on("data", (message) => fromGuest(member, message));
+      link.on("close", () => drop(member));
+    });
+    peer.on("error", (e) => leave(e.type === "peer-unavailable" ? "Oda bulunamadı" : "Bağlantı kurulamadı"));
+  }
+
+  button.addEventListener("click", () => {
+    if (!peer) return start();
+    panel.hidden = !panel.hidden;
+  });
+  window.addEventListener("pagehide", () => peer?.destroy());
+  window.addEventListener("pointerdown", () => (dragging = true), true);
+  window.addEventListener("pointerup", () => {
+    dragging = false;
+    if (pending) setTimeout(() => { const next = pending; pending = null; if (next) receiveState(...next); });
+  }, true);
+  window.addEventListener("pointercancel", () => (dragging = false), true);
+
+  setInterval(() => {
+    if (!peer || !ready || dragging || pending) return;
+    const now = current();
+    if (now === synced) return;
+    if (isHost) {
+      synced = now;
+      broadcast({ type: "state", state: now });
+    } else if (canEdit) {
+      synced = now;
+      if (hostLink?.open) hostLink.send({ type: "state", state: now });
+    } else {
+      apply(synced);
+    }
+  }, 500);
+
+  render();
+  const room = location.hash.match(/^#room=([\w-]+)$/)?.[1];
+  if (room) start(room);
+})();
