@@ -5979,6 +5979,7 @@ ArduinoDevices.register("dht", {
       });
       const data = await response.json();
       format(answer, data.answer || data.error || "Cevap alınamadı.");
+      if (data.remaining !== undefined) title.textContent = `Yapay Zekâ Yardımcısı · ${data.remaining} hak`;
     } catch {
       answer.textContent = "Bağlantı kurulamadı.";
     }
