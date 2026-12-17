@@ -2,7 +2,7 @@
 
 **Build a circuit, write Arduino code and watch it come to life, right in your browser.**
 
-**[▶ Try the live demo][(https://USERNAME.github.io/REPOSITORY/)](https://salihduzenlidev.github.io/protolab-3d/)**
+**[▶ Try the live demo][(https://salihduzenlidev.github.io/protolab-3d/)](https://salihduzenlidev.github.io/protolab-3d/)**
 
 ProtoLab 3D is a 2D/3D electronics and Arduino UNO simulator for students, beginners and makers. It lets you experiment with circuits without owning any hardware and without the risk of damaging a component. Everything runs on the client side with plain HTML, CSS and JavaScript: no installation, no account and no external libraries.
 
