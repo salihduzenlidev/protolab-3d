@@ -1090,3 +1090,22 @@ canvas {
 #room-panel div { width: 100%; display: flex; align-items: center; gap: 4px; }
 #room-panel span { flex: 1; }
 #room-panel button { font-size: 11px; padding: 4px 8px; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.code-actions .debug-btn { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; cursor: pointer; }
+.code-title strong { font-size: 12px; }
+#debug-vars { margin: 0; max-height: 130px; overflow: auto; padding: 8px 12px; font: 12px ui-monospace, Consolas, monospace; background: var(--bg-card); color: var(--text-main); border-top: 1px solid var(--border); }
+#debug-vars[hidden] { display: none; }
+#report-dialog { width: min(560px, 92vw); padding: 14px; background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); border-radius: 10px; }
+#report-dialog textarea { display: block; width: 100%; height: 50vh; margin: 10px 0; box-sizing: border-box; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); font: 12px ui-monospace, Consolas, monospace; }
+#report-dialog button { margin-right: 6px; padding: 6px 12px; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.code-actions { gap: 4px; }
+.code-actions button { padding: 5px 7px; font-size: 11.5px; }
+.code-header { padding-left: 8px; padding-right: 8px; }
+.code-title strong { font-size: 0; }
+.code-title strong::after { content: "IDE"; font-size: 13px; }
+
+#ai-chat { position: fixed; right: 16px; bottom: 16px; z-index: 75; width: 340px; display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 12px; background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5); font-size: 12.5px; }
+#ai-chat[hidden] { display: none; }
+#ai-chat .ai-log { grid-column: 1 / -1; height: 300px; overflow-y: auto; }
+#ai-chat p { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; background: var(--bg-card); }
+#ai-chat p.me { margin-left: 40px; border: 1px solid #10b981; }
+#ai-chat input, #ai-chat button { padding: 6px 10px; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; }
