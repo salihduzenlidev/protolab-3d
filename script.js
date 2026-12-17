@@ -5933,12 +5933,34 @@ ArduinoDevices.register("dht", {
   input.addEventListener("keydown", (e) => e.key === "Enter" && ask());
 
   function say(who, text) {
-    const line = document.createElement("p");
+    const line = document.createElement("div");
     line.className = who;
     line.textContent = text;
     log.append(line);
     log.scrollTop = log.scrollHeight;
     return line;
+  }
+
+  function format(box, text) {
+    box.textContent = "";
+    text.split("```").forEach((part, i) => {
+      if (i % 2 === 0) {
+        if (part.trim()) box.append(part.trim());
+        return;
+      }
+      const code = part.replace(/^[\w+]*\n/, "").trimEnd();
+      const block = document.createElement("pre");
+      block.textContent = code;
+      box.append(block);
+      makeButton(box, "Kopyala", () => copy(code, "Kod kopyalandı"));
+      makeButton(box, "Editöre Aktar", () => {
+        if (codeBox.readOnly) return showToast("Sadece izleme modundasın");
+        if (codeBox.value.trim() && !confirm("Editördeki kod değiştirilsin mi?")) return;
+        stopArduinoCode();
+        codeBox.value = code;
+        updateCodeDiagnosticsUI();
+      });
+    });
   }
 
   async function ask() {
@@ -5956,7 +5978,7 @@ ArduinoDevices.register("dht", {
         body: JSON.stringify({ context: context(), question })
       });
       const data = await response.json();
-      answer.textContent = data.answer || data.error || "Cevap alınamadı.";
+      format(answer, data.answer || data.error || "Cevap alınamadı.");
     } catch {
       answer.textContent = "Bağlantı kurulamadı.";
     }
